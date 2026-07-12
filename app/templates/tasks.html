@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务清单 - 任务清单管理系统</title>
+    <link href="/static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <script src="/static/vendor/jquery/jquery.min.js"></script>
+    <script>
+        (function($) {
+            window.Bootstrap = function() {
+                const tipHtml =
+                    `<div id="[Id]" class="modal fade" tabindex="-1">
+                        <div class="modal-dialog modal-sm modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">[Title]</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body"><p>[Message]</p></div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary cancel" data-bs-dismiss="modal">[CancelBtn]</button>
+                                    <button type="button" class="btn btn-primary ok" data-bs-dismiss="modal">[OkBtn]</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                const dialogHtml =
+                    `<div id="[Id]" class="modal fade" tabindex="-1">
+                        <div class="modal-dialog [ModalClass] modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">[Title]</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body"></div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary cancel" data-bs-dismiss="modal">[CancelBtn]</button>
+                                    <button type="button" class="btn btn-primary ok">[OkBtn]</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                const reg = new RegExp("\\[([^\\[\\]]*?)\\]", 'igm');
+                const generateId = function() { return 'modal-' + Date.now(); }
+                return {
+                    tip: function(options) {
+                        if (typeof options == 'string') options = { message: options };
+                        options = $.extend({}, { title: "提示", message: "提示内容", timeout: 3000 }, options || {});
+                        const modalId = generateId();
+                        const content = tipHtml.replace(reg, (n, key) => ({ Id: modalId, Title: options.title, Message: options.message }[key]));
+                        $('body').append(content);
+                        const modal = new bootstrap.Modal(document.getElementById(modalId), { backdrop: 'static', keyboard: false });
+                        $(`#${modalId}`).find('.ok, .cancel').hide();
+                        modal.show();
+                        setTimeout(() => { modal.hide(); $(`#${modalId}`).remove(); }, options.timeout);
+                        $(`#${modalId}`).on('hidden.bs.modal', () => { $(`#${modalId}`).remove(); });
+                    },
+                    alert: function(options) {
+                        if (typeof options == 'string') options = { message: options };
+                        options = $.extend({}, { title: "提示", message: "提示内容", okValue: "确定" }, options || {});
+                        const modalId = generateId();
+                        const content = tipHtml.replace(reg, (n, key) => ({ Id: modalId, Title: options.title, Message: options.message, OkBtn: options.okValue, CancelBtn: "取消" }[key]));
+                        $('body').append(content);
+                        const modal = new bootstrap.Modal(document.getElementById(modalId), { backdrop: 'static', keyboard: false });
+                        $(`#${modalId}`).find('.cancel').hide();
+                        modal.show();
+                        $(`#${modalId}`).on('hidden.bs.modal', () => { $(`#${modalId}`).remove(); });
+                    },
+                    dialog: function(options) {
+                        options = $.extend({}, { title: '提示', modalClass: "", url: '', okHide: false, okValue: "确定", cancelValue: "取消", onOK: function() {}, onCancel: function() {} }, options || {});
+                        const modalId = generateId();
+                        const content = dialogHtml.replace(reg, (n, key) => ({ Id: modalId, Title: options.title, ModalClass: options.modalClass, OkBtn: options.okValue, CancelBtn: options.cancelValue }[key]));
+                        $('body').append(content);
+                        const el = document.getElementById(modalId);
+                        const modal = new bootstrap.Modal(el, { backdrop: 'static', keyboard: false });
+                        $(el).find('.modal-body').load(options.url);
+                        if (options.okHide) { $(el).find('.ok').hide(); $(el).find('.cancel').removeClass('btn-secondary').addClass('btn-primary'); }
+                        else { $(el).find('.ok').off('click').on('click', options.onOK); }
+                        $(el).find('.cancel').off('click').on('click', options.onCancel);
+                        $(el).on('hidden.bs.modal', () => { $(el).remove(); });
+                        modal.show();
+                        return { modal: modal, element: $(el), hide: function() { modal.hide(); } };
+                    }
+                };
+            }();
+        })(jQuery);
+    </script>
+</head>
+<body>
+
+<header class="header">
+    <i class="bi bi-list toggle-sidebar-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')"></i>
+    <div class="project-title">任务清单管理系统</div>
+    <div class="user-info">
+        <div class="user-name">{{ session.username }}</div>
+        <div class="user-avatar">{{ session.username[0] | upper }}</div>
+    </div>
+</header>
+
+<aside class="sidebar">
+    <div class="sidebar-logo" style="height: 56px;"></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item">
+            <a class="nav-link collapsed" href="{{ url_for('index') }}">
+                <i class="bi bi-grid-1x2"></i><span>仪表盘</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" href="{{ url_for('tasks') }}">
+                <i class="bi bi-check2-square"></i><span>任务清单</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" href="{{ url_for('tags') }}">
+                <i class="bi bi-tags"></i><span>任务标签</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#passwordModal" style="cursor:pointer">
+                <i class="bi bi-key"></i><span>修改密码</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#logoutModal" style="cursor:pointer">
+                <i class="bi bi-box-arrow-right"></i><span>退出登录</span>
+            </a>
+        </li>
+    </ul>
+</aside>
+
+<div class="modal fade" id="logoutModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">退出系统</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body" style="font-size:15px">确定要退出吗？</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <a class="btn btn-primary" href="/logout">退出</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">修改密码</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="passwordForm">
+                    <div class="mb-3"><label class="form-label">旧密码</label><input type="password" class="form-control" name="oldPassword" placeholder="请输入旧密码"></div>
+                    <div class="mb-3"><label class="form-label">新密码</label><input type="password" class="form-control" name="newPassword" placeholder="请输入新密码"></div>
+                    <div class="mb-3"><label class="form-label">确认密码</label><input type="password" class="form-control" name="rePassword" placeholder="请再次输入新密码"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updatePassword()">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updatePassword(){
+        var oldPassword = $("[name='oldPassword']").val();
+        if(!oldPassword){ alert("请输入旧密码"); return; }
+        var newPassword = $("[name='newPassword']").val();
+        if(!newPassword){ alert("请输入新密码"); return; }
+        var rePassword = $("[name='rePassword']").val();
+        if(newPassword !== rePassword){ alert("新密码与确认密码不一致"); return; }
+        $.ajax({
+            url: "./changePassword", type: "post", data: $("#passwordForm").serialize(),
+            success: function(data){
+                data = JSON.parse(data);
+                if(data.code==200){ alert(data.msg); $('#passwordModal').modal('hide'); window.location.href='./logout'; }
+                else { alert(data.msg); }
+            }
+        });
+    }
+</script>
+
+<main id="main">
+    <div class="pagetitle">
+        <div>
+            <h1>任务清单</h1>
+        </div>
+        <div style="font-size:13px;color:var(--gray-400)" id="realTimeClock"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span class="card-title"><i class="bi bi-check2-square"></i>我的任务</span>
+            <button onclick="add()" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>新增</button>
+        </div>
+        <div class="card-body">
+            <form action="./tasks" class="search-bar">
+                <input type="text" name="title" class="form-control" placeholder="输入任务标题搜索......" value="{{ condition.title }}" style="max-width:280px;">
+                
+                <!-- 隐藏的真实表单字段，用于传递状态和标签值 -->
+                <input type="hidden" name="status" id="searchStatusInput" value="{{ condition.status or '' }}">
+                <input type="hidden" name="tag_id" id="searchTagInput" value="{{ condition.tag_id or '' }}">
+                
+                <!-- 自定义极简单色状态下拉框 -->
+                <div class="dropdown" style="width: 140px;">
+                    <button class="form-select text-start d-flex align-items-center justify-content-between" type="button" id="statusDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="width: 100%; height: 38px; background-color: var(--white); border: 1px solid var(--gray-200); font-size: 14px; color: var(--gray-900);">
+                        <span id="selectedStatusText">
+                            {% if condition.status == '待办' %}待办
+                            {% elif condition.status == '已完成' %}已完成
+                            {% else %}全部状态{% endif %}
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-custom py-1" aria-labelledby="statusDropdownBtn" style="min-width: 100%; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid var(--gray-200); border-radius: var(--radius-sm);">
+                        <li><a class="dropdown-item py-2 px-3" href="#" onclick="selectSearchStatus('', '全部状态')">全部状态</a></li>
+                        <li><a class="dropdown-item py-2 px-3" href="#" onclick="selectSearchStatus('待办', '待办')">待办</a></li>
+                        <li><a class="dropdown-item py-2 px-3" href="#" onclick="selectSearchStatus('已完成', '已完成')">已完成</a></li>
+                    </ul>
+                </div>
+
+                <!-- 自定义极简单色标签下拉框 -->
+                <div class="dropdown" style="width: 140px;">
+                    <button class="form-select text-start d-flex align-items-center justify-content-between" type="button" id="tagDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="width: 100%; height: 38px; background-color: var(--white); border: 1px solid var(--gray-200); font-size: 14px; color: var(--gray-900);">
+                        <span id="selectedTagText">
+                            {% if condition.tag_id %}
+                                {% set active_tag = [] %}
+                                {% for tag_item in tag_list %}
+                                    {% if tag_item.id | string == condition.tag_id | string %}
+                                        {% set _ = active_tag.append(tag_item.name) %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ active_tag[0] if active_tag else '全部标签' }}
+                            {% else %}
+                                全部标签
+                            {% endif %}
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-custom py-1" aria-labelledby="tagDropdownBtn" style="min-width: 100%; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid var(--gray-200); border-radius: var(--radius-sm);">
+                        <li><a class="dropdown-item py-2 px-3" href="#" onclick="selectSearchTag('', '全部标签')">全部标签</a></li>
+                        {% for tag_item in tag_list %}
+                            <li><a class="dropdown-item py-2 px-3" href="#" onclick="selectSearchTag('{{ tag_item.id }}', '{{ tag_item.name }}')">{{ tag_item.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <button class="btn btn-primary" type="submit" style="height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                    <i class="bi bi-search"></i><span>搜索</span>
+                </button>
+
+                <script>
+                    function selectSearchStatus(val, text) {
+                        document.getElementById('searchStatusInput').value = val;
+                        document.getElementById('selectedStatusText').innerText = text;
+                        document.querySelector('.search-bar').submit();
+                    }
+                    function selectSearchTag(val, text) {
+                        document.getElementById('searchTagInput').value = val;
+                        document.getElementById('selectedTagText').innerText = text;
+                        document.querySelector('.search-bar').submit();
+                    }
+                </script>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th style="width:50px">#</th>
+                            <th style="width:180px">标题</th>
+                            <th style="width:110px">标签</th>
+                            <th>描述</th>
+                            <th style="width:90px">状态</th>
+                            <th style="width:150px">创建时间</th>
+                            <th style="width:150px">更新时间</th>
+                            <th style="width:260px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if pagination.data_list %}
+                        {% for item in pagination.data_list %}
+                            <tr>
+                                <td style="color:var(--gray-400)">{{ loop.index }}</td>
+                                <td>
+                                    <span style="font-weight:600">{{ item.title }}</span>
+                                </td>
+                                <td>
+                                    {% if item.tag %}
+                                        <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #c5d5e3; border-radius: 4px; color: var(--accent-blue); font-weight: 500; background: var(--accent-blue-light);">{{ item.tag.name }}</span>
+                                    {% else %}
+                                        <span style="font-size: 11px; color: var(--gray-400);">--</span>
+                                    {% endif %}
+                                </td>
+                                <td style="color:var(--gray-500)">
+                                    {{ item.description[:50] if item.description else '' }}{% if item.description and item.description|length > 50 %}...{% endif %}
+                                </td>
+                                <td>
+                                    {% if item.status == '待办' %}
+                                        <span class="badge badge-status-todo">{{ item.status }}</span>
+                                    {% elif item.status == '已完成' %}
+                                        <span class="badge badge-status-done">{{ item.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="color:var(--gray-400);font-size:13px">{{ item.create_time }}</td>
+                                <td style="color:var(--gray-400);font-size:13px">{{ item.update_time }}</td>
+                                <td>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button class="btn-action" onclick="edit('{{ item.id }}')"><i class="bi bi-pencil"></i><span>编辑</span></button>
+                                        {% if item.status == '已完成' %}
+                                            <button class="btn-action" disabled><i class="bi bi-check-lg"></i><span>完成</span></button>
+                                        {% else %}
+                                            <button class="btn-action" onclick="changeStatus('{{ item.id }}', '已完成')"><i class="bi bi-check-lg"></i><span>完成</span></button>
+                                        {% endif %}
+                                        <button class="btn-action btn-action-delete" onclick="drop('{{ item.id }}')"><i class="bi bi-trash"></i><span>删除</span></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-inbox d-block"></i>
+                                    <p>暂无任务</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                <span class="pagination-info">共 {{ pagination.totals }} 条 · {{ pagination.total_pages }} 页</span>
+                <ul class="pagination">
+                    <li class="page-item">
+                        <a class="page-link" href="./tasks?page={{ pagination.prev_page }}&title={{ condition.title }}&status={{ condition.status }}"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    {% if pagination.total_pages <= 15 %}
+                        {% for k in pagination.page_range %}
+                            <li class="page-item {% if pagination.current_page == k %}active{% endif %}">
+                                <a class="page-link" href="./tasks?page={{ k }}&title={{ condition.title }}&status={{ condition.status }}">{{ k }}</a>
+                            </li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="page-item"><span class="page-link">...</span></li>
+                    {% endif %}
+                    <li class="page-item">
+                        <a class="page-link" href="./tasks?page={{ pagination.next_page }}&title={{ condition.title }}&status={{ condition.status }}"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function add() {
+            const dialog = Bootstrap.dialog({
+                title: '新增任务', modalClass: 'modal-lg', url: './addTaskFrag',
+                onOK: () => {
+                    var title = $("#addTaskForm").find("[name='title']").val();
+                    if(!title){ alert("请输入任务标题"); return; }
+                    $.ajax({ url: "./addTask", type: "POST", data: $("#addTaskForm").serialize(),
+                        success: function(data) { data = JSON.parse(data); if(data.code==200){ alert(data.msg); dialog.hide(); location.reload(); } else { alert(data.msg); } }
+                    });
+                }
+            });
+        }
+        function edit(id) {
+            const dialog = Bootstrap.dialog({
+                title: '编辑任务', modalClass: 'modal-lg', url: './editTaskFrag?id=' + id,
+                onOK: () => {
+                    var title = $("#editTaskForm").find("[name='title']").val();
+                    if(!title){ alert("请输入任务标题"); return; }
+                    $.ajax({ url: "./updateTask", type: "POST", data: $("#editTaskForm").serialize(),
+                        success: function(data) { data = JSON.parse(data); if(data.code==200){ alert(data.msg); dialog.hide(); location.reload(); } else { alert(data.msg); } }
+                    });
+                }
+            });
+        }
+        function changeStatus(id, status) {
+            if(!confirm("确定将状态更改为「" + status + "」吗？")) return;
+            $.ajax({ url: "./updateTaskStatus", type: "POST", data: "id=" + id + "&status=" + status,
+                success: function(data) { data = JSON.parse(data); if(data.code==200){ alert(data.msg); location.reload(); } else { alert(data.msg); } }
+            });
+        }
+        function drop(id) {
+            if(!confirm("确定删除该任务吗？")) return;
+            $.ajax({ url: "./deleteTask?id=" + id,
+                success: function(data) { data = JSON.parse(data); if(data.code==200){ alert(data.msg); location.reload(); } else { alert(data.msg); } }
+            });
+        }
+    </script>
+</main>
+
+<script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+    function updateClock(){
+        var now = new Date();
+        var y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0'), d = String(now.getDate()).padStart(2,'0');
+        var h = String(now.getHours()).padStart(2,'0'), mi = String(now.getMinutes()).padStart(2,'0'), s = String(now.getSeconds()).padStart(2,'0');
+        var weeks = ['日','一','二','三','四','五','六'];
+        document.getElementById('realTimeClock').textContent = y+'-'+m+'-'+d+' 星期'+weeks[now.getDay()]+' '+h+':'+mi+':'+s;
+    }
+    updateClock(); setInterval(updateClock, 1000);
+</script>
+</body>
+</html>

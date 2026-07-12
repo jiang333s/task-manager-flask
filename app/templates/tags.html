@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务标签 - 任务清单管理系统</title>
+    <link href="/static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <script src="/static/vendor/jquery/jquery.min.js"></script>
+</head>
+<body>
+
+<header class="header">
+    <i class="bi bi-list toggle-sidebar-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')"></i>
+    <div class="project-title">任务清单管理系统</div>
+    <div class="user-info">
+        <div class="user-name">{{ session.username }}</div>
+        <div class="user-avatar">{{ session.username[0] | upper }}</div>
+    </div>
+</header>
+
+<aside class="sidebar">
+    <div class="sidebar-logo" style="height: 56px;"></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item">
+            <a class="nav-link collapsed" href="{{ url_for('index') }}">
+                <i class="bi bi-grid-1x2"></i><span>仪表盘</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" href="{{ url_for('tasks') }}">
+                <i class="bi bi-check2-square"></i><span>任务清单</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" href="{{ url_for('tags') }}">
+                <i class="bi bi-tags"></i><span>任务标签</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#passwordModal" style="cursor:pointer">
+                <i class="bi bi-key"></i><span>修改密码</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#logoutModal" style="cursor:pointer">
+                <i class="bi bi-box-arrow-right"></i><span>退出登录</span>
+            </a>
+        </li>
+    </ul>
+</aside>
+
+<!-- 退出 -->
+<div class="modal fade" id="logoutModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">退出系统</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body" style="font-size:15px">确定要退出吗？</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <a class="btn btn-primary" href="/logout">退出</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码 -->
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">修改密码</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="passwordForm">
+                    <div class="mb-3"><label class="form-label">旧密码</label><input type="password" class="form-control" name="oldPassword" placeholder="请输入旧密码"></div>
+                    <div class="mb-3"><label class="form-label">新密码</label><input type="password" class="form-control" name="newPassword" placeholder="请输入新密码"></div>
+                    <div class="mb-3"><label class="form-label">确认密码</label><input type="password" class="form-control" name="rePassword" placeholder="请再次输入新密码"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updatePassword()">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增标签 Modal -->
+<div class="modal fade" id="tagAddModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">新增标签</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="addTagForm">
+                    <div class="mb-3">
+                        <label class="form-label">标签名称 <span style="color:#dc2626">*</span></label>
+                        <input type="text" class="form-control" name="name" placeholder="如：工作、学习、紧急" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveTag()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑标签 Modal -->
+<div class="modal fade" id="tagEditModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">编辑标签</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="editTagForm">
+                    <input type="hidden" name="id" id="editTagId">
+                    <div class="mb-3">
+                        <label class="form-label">标签名称 <span style="color:#dc2626">*</span></label>
+                        <input type="text" class="form-control" name="name" id="editTagName" placeholder="输入新的名称" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateTag()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<main id="main">
+    <div class="pagetitle">
+        <div>
+            <h1>任务标签</h1>
+        </div>
+        <div style="font-size:13px;color:var(--gray-400)" id="realTimeClock"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span class="card-title"><i class="bi bi-tags"></i> 标签管理</span>
+            <button onclick="addTag()" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>新增</button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive" style="margin-top:10px">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th style="width:70px">#</th>
+                            <th>标签名称</th>
+                            <th style="width:250px">创建时间</th>
+                            <th style="width:200px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if tag_list %}
+                        {% for item in tag_list %}
+                            <tr>
+                                <td style="color:var(--gray-400)">{{ loop.index }}</td>
+                                <td>
+                                    <span style="font-weight:600;font-size:13px;padding:3px 8px;border:1px solid #c5d5e3;border-radius:4px;background:var(--accent-blue-light);color:var(--accent-blue)">{{ item.name }}</span>
+                                </td>
+                                <td style="color:var(--gray-400);font-size:13px">{{ item.create_time }}</td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn-action" onclick="editTag('{{ item.id }}', '{{ item.name }}')"><i class="bi bi-pencil"></i><span>编辑</span></button>
+                                        <button class="btn-action btn-action-delete" onclick="dropTag('{{ item.id }}')"><i class="bi bi-trash"></i><span>删除</span></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state" style="padding: 40px 20px">
+                                    <i class="bi bi-inbox d-block" style="font-size:32px;color:var(--gray-300);margin-bottom:10px"></i>
+                                    <p style="color:var(--gray-400);margin:0">暂无自定义标签</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+    function updateClock(){
+        var now = new Date();
+        var y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0'), d = String(now.getDate()).padStart(2,'0');
+        var h = String(now.getHours()).padStart(2,'0'), mi = String(now.getMinutes()).padStart(2,'0'), s = String(now.getSeconds()).padStart(2,'0');
+        var weeks = ['日','一','二','三','四','五','六'];
+        document.getElementById('realTimeClock').textContent = y+'-'+m+'-'+d+' 星期'+weeks[now.getDay()]+' '+h+':'+mi+':'+s;
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    function updatePassword(){
+        var oldPassword = $("[name='oldPassword']").val();
+        if(!oldPassword){ alert("请输入旧密码"); return; }
+        var newPassword = $("[name='newPassword']").val();
+        if(!newPassword){ alert("请输入新密码"); return; }
+        var rePassword = $("[name='rePassword']").val();
+        if(newPassword !== rePassword){ alert("新密码与确认密码不一致"); return; }
+        $.ajax({
+            url: "./changePassword", type: "post", data: $("#passwordForm").serialize(),
+            success: function(data){
+                data = JSON.parse(data);
+                if(data.code==200){ alert(data.msg); $('#passwordModal').modal('hide'); window.location.href='./logout'; }
+                else { alert(data.msg); }
+            }
+        });
+    }
+
+    // 新增标签
+    function addTag() {
+        $('#addTagForm')[0].reset();
+        $('#tagAddModal').modal('show');
+    }
+
+    function saveTag() {
+        var name = $("#addTagForm").find("[name='name']").val();
+        if(!name) { alert("标签名称不能为空"); return; }
+        $.ajax({
+            url: "./addTag",
+            type: "POST",
+            data: $("#addTagForm").serialize(),
+            success: function(data) {
+                data = JSON.parse(data);
+                if (data.code == 200) {
+                    $('#tagAddModal').modal('hide');
+                    window.location.reload();
+                } else {
+                    alert(data.msg);
+                }
+            }
+        });
+    }
+
+    // 编辑标签
+    function editTag(id, name) {
+        $('#editTagId').val(id);
+        $('#editTagName').val(name);
+        $('#tagEditModal').modal('show');
+    }
+
+    function updateTag() {
+        var name = $("#editTagName").val();
+        if(!name) { alert("标签名称不能为空"); return; }
+        $.ajax({
+            url: "./updateTag",
+            type: "POST",
+            data: $("#editTagForm").serialize(),
+            success: function(data) {
+                data = JSON.parse(data);
+                if (data.code == 200) {
+                    $('#tagEditModal').modal('hide');
+                    window.location.reload();
+                } else {
+                    alert(data.msg);
+                }
+            }
+        });
+    }
+
+    // 删除标签
+    function dropTag(id) {
+        if (confirm("确定要删除这个标签吗？删除后关联它的任务会自动解除分类关联。")) {
+            $.ajax({
+                url: "./deleteTag?id=" + id,
+                type: "GET",
+                success: function(data) {
+                    data = JSON.parse(data);
+                    if (data.code == 200) {
+                        window.location.reload();
+                    } else {
+                        alert(data.msg);
+                    }
+                }
+            });
+        }
+    }
+</script>
+</body>
+</html>

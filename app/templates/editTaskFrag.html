@@ -1,0 +1,33 @@
+<form id="editTaskForm">
+    <input type="hidden" name="id" value="{{ task.id }}">
+    <div class="mb-4">
+        <label for="title" class="form-label">任务标题 <span style="color:#dc2626">*</span></label>
+        <input type="text" name="title" class="form-control" id="title" placeholder="输入任务标题" value="{{ task.title }}" required>
+    </div>
+    <div class="mb-4">
+        <label for="description" class="form-label">任务描述</label>
+        <textarea name="description" class="form-control" id="description" rows="5" placeholder="输入任务描述（可选）" style="resize:vertical">{{ task.description }}</textarea>
+    </div>
+    <div class="mb-4">
+        <label for="tag_id" class="form-label">归属标签</label>
+        <select name="tag_id" class="form-control" id="tag_id" style="appearance: auto; background-color: var(--white); cursor: pointer;">
+            <option value="">-- 无标签 --</option>
+            {% for tag in tag_list %}
+                <option value="{{ tag.id }}" {% if task.tag_id == tag.id %}selected{% endif %}>{{ tag.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="form-label d-block">任务状态</label>
+        <div class="status-radio-group">
+            <label class="status-radio">
+                <input type="radio" name="status" value="待办" {% if task.status == '待办' %}checked{% endif %}>
+                <span class="status-radio-label">待办</span>
+            </label>
+            <label class="status-radio">
+                <input type="radio" name="status" value="已完成" {% if task.status == '已完成' %}checked{% endif %}>
+                <span class="status-radio-label">已完成</span>
+            </label>
+        </div>
+    </div>
+</form>

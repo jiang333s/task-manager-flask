@@ -1,0 +1,61 @@
+/* 重新定义颜色 */
+.header {
+    background-color: #4285f4;
+}
+
+.card-header {
+    background-color: #007bff;
+}
+
+.btn-primary {
+    background-color: #4285f4;
+    border-color: #4285f4;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+}
+
+/* 添加图标 */
+.header h2 {
+    display: flex;
+    align-items: center;
+}
+
+.header h2 i {
+    margin-right: 10px;
+}
+
+/* 优化卡片样式 */
+.card {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 增加悬停效果 */
+.card:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* 调整字体和排版 */
+body {
+    font-family: 'Arial', sans-serif;
+    background-color: #f8f9fa;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.content {
+    padding: 20px;
+    transition: margin-left 0.3s;
+    margin-left: 160px;
+}
+
+@media (max-width: 768px) {
+    .content {
+        margin-left: 0;
+    }
+}

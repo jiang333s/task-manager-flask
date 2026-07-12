@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 任务清单管理系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh; display: flex; background: #fff; -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        .side-panel {
+            width: 40%; min-height: 100vh; background: #171717; color: #fff;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 60px 48px; flex-shrink: 0; text-align: center;
+        }
+        .side-panel h2 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
+        .side-panel .subtitle { font-size: 16px; color: #a3a3a3; line-height: 1.7; margin-bottom: 40px; }
+        .feature-list { list-style: none; padding: 0; display: inline-block; text-align: left; }
+        .feature-list li {
+            display: flex; align-items: center; gap: 16px;
+            padding: 16px 0; border-bottom: 1px solid #262626;
+            font-size: 16px; color: #d4d4d4;
+        }
+        .feature-list li:last-child { border-bottom: none; }
+        .feature-list .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; flex-shrink: 0; }
+
+        .form-panel {
+            width: 60%; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 40px;
+        }
+        .form-inner { width: 100%; max-width: 380px; }
+        .form-group { margin-bottom: 24px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; color: #404040; margin-bottom: 8px; }
+        .form-group input {
+            width: 100%; padding: 14px 16px; border: 1px solid #e5e5e5; border-radius: 8px;
+            font-size: 16px; color: #171717; background: #fff; outline: none;
+            transition: border-color 0.15s; font-family: inherit;
+        }
+        .form-group input:focus { border-color: #171717; }
+        .form-group input::placeholder { color: #d4d4d4; }
+        .link-row { text-align: right; margin-bottom: 28px; }
+        .link-row a { font-size: 15px; color: #737373; text-decoration: none; }
+        .link-row a:hover { color: #171717; }
+        .submit-btn {
+            width: 100%; padding: 14px; background: #171717; color: #fff; border: none;
+            border-radius: 8px; font-size: 16px; font-weight: 500; cursor: pointer;
+            font-family: inherit; transition: background 0.15s;
+        }
+        .submit-btn:hover { background: #404040; }
+
+        .toast {
+            position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-12px);
+            background: #171717; color: #fff; padding: 10px 20px; border-radius: 6px;
+            font-size: 13px; opacity: 0; transition: all 0.25s; z-index: 999; pointer-events: none;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 860px) {
+            .side-panel { display: none; }
+            .form-panel { width: 100%; }
+        }
+    </style>
+    <script src="/static/vendor/jquery/jquery.min.js"></script>
+    <script>
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            t.textContent = msg; t.classList.add('show');
+            setTimeout(function(){ t.classList.remove('show'); }, 2200);
+        }
+        function login(){
+            var username = $("[name='username']").val();
+            if(!username){ showToast("请输入用户名"); return; }
+            var password = $("[name='password']").val();
+            if(!password){ showToast("请输入密码"); return; }
+            $.ajax({
+                url:"./login", type:"post",
+                data:"username="+username+"&password="+password,
+                success:function(data){
+                    data = JSON.parse(data);
+                    if(data.code==200){ window.location.href='./index'; }
+                    else{ showToast(data.msg); }
+                }
+            });
+        }
+        document.addEventListener('keydown', function(e){ if(e.key==='Enter') login(); });
+    </script>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="side-panel">
+    <h2>任务清单管理系统</h2>
+    <p class="subtitle">规划待办、追踪进度、高效完成。</p>
+    <ul class="feature-list">
+        <li><span class="dot"></span>待办管理</li>
+        <li><span class="dot"></span>进度追踪</li>
+        <li><span class="dot"></span>数据统计</li>
+    </ul>
+</div>
+
+<div class="form-panel">
+    <div class="form-inner">
+        <form onsubmit="return false;">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" name="username" placeholder="请输入用户名" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" autocomplete="current-password">
+            </div>
+            <div class="link-row"><a href="/registerView">没有账号？注册</a></div>
+            <button type="button" onclick="login()" class="submit-btn">登录</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

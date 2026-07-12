@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仪表盘 - 任务清单管理系统</title>
+  <link href="/static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+  <script src="/static/vendor/jquery/jquery.min.js"></script>
+  <script src="/static/vendor/echarts/echarts.min.js"></script>
+</head>
+<body>
+
+<!-- ── 顶栏 ── -->
+<header class="header">
+  <i class="bi bi-list toggle-sidebar-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')"></i>
+  <div class="project-title">任务清单管理系统</div>
+  <div class="user-info">
+    <div class="user-name">{{ session.username }}</div>
+    <div class="user-avatar">{{ session.username[0] | upper }}</div>
+  </div>
+</header>
+
+<!-- ── 侧边栏 ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo" style="height:56px"></div>
+  <ul class="sidebar-nav">
+    <li class="nav-item">
+      <a class="nav-link active" href="{{ url_for('index') }}">
+        <i class="bi bi-grid-1x2"></i><span>仪表盘</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="{{ url_for('tasks') }}">
+        <i class="bi bi-check2-square"></i><span>任务清单</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="{{ url_for('tags') }}">
+        <i class="bi bi-tags"></i><span>任务标签</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#passwordModal" style="cursor:pointer">
+        <i class="bi bi-key"></i><span>修改密码</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link collapsed" data-bs-toggle="modal" data-bs-target="#logoutModal" style="cursor:pointer">
+        <i class="bi bi-box-arrow-right"></i><span>退出登录</span>
+      </a>
+    </li>
+  </ul>
+</aside>
+
+<!-- ── Modals ── -->
+<div class="modal fade" id="logoutModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">退出系统</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" style="font-size:15px">确定要退出吗？</div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <a class="btn btn-primary" href="/logout">退出</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="passwordModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">修改密码</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="passwordForm">
+          <div class="mb-3"><label class="form-label">旧密码</label><input type="password" class="form-control" name="oldPassword" placeholder="请输入旧密码"></div>
+          <div class="mb-3"><label class="form-label">新密码</label><input type="password" class="form-control" name="newPassword" placeholder="请输入新密码"></div>
+          <div class="mb-3"><label class="form-label">确认密码</label><input type="password" class="form-control" name="rePassword" placeholder="请再次输入新密码"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button class="btn btn-primary" onclick="updatePassword()">确认</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 主内容 ── -->
+<main id="main">
+
+  <!-- 标题行 -->
+  <div class="pagetitle">
+    <h1>仪表盘</h1>
+    <span id="realTimeClock" style="font-size:13px;color:var(--gray-400)"></span>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="dash-stat-row">
+
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon"><i class="bi bi-collection"></i></div>
+      <div class="dash-stat-body">
+        <div class="dash-stat-num">{{ total }}</div>
+        <div class="dash-stat-label">全部任务</div>
+      </div>
+    </div>
+
+    <div class="dash-stat-card todo-card">
+      <div class="dash-stat-icon"><i class="bi bi-circle"></i></div>
+      <div class="dash-stat-body">
+        <div class="dash-stat-num">{{ todo }}</div>
+        <div class="dash-stat-label">待办</div>
+      </div>
+    </div>
+
+    <div class="dash-stat-card done-card">
+      <div class="dash-stat-icon"><i class="bi bi-check-lg"></i></div>
+      <div class="dash-stat-body" style="flex:1">
+        <div class="dash-stat-num">{{ done }}</div>
+        <div class="dash-stat-label">已完成 · {{ completion_rate }}%</div>
+        <div class="dash-rate-bar">
+          <div class="dash-rate-bar-fill" id="rateFill"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 主内容两栏 -->
+  <div class="dash-main-grid">
+
+    <!-- 左：最近任务 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" style="color:var(--accent-blue)"><i class="bi bi-clock-history"></i>最近任务</span>
+        <a href="{{ url_for('tasks') }}" style="font-size:13px;color:var(--gray-400)">查看全部</a>
+      </div>
+      {% if recent_tasks %}
+        {% for task in recent_tasks %}
+        <div class="task-item">
+          <div class="task-item-icon">
+            {% if task.status == '已完成' %}
+              <i class="bi bi-check-circle-fill done-icon"></i>
+            {% else %}
+              <i class="bi bi-circle"></i>
+            {% endif %}
+          </div>
+          <div class="task-item-body">
+            <div class="task-item-title {% if task.status == '已完成' %}is-done{% endif %}">{{ task.title }}</div>
+            <div class="task-item-meta">
+              <span>{{ task.update_time.strftime('%m-%d %H:%M') if task.update_time else '' }}</span>
+              {% if task.tag %}<span class="tag-chip">{{ task.tag.name }}</span>{% endif %}
+            </div>
+          </div>
+          <span class="badge badge-status-{{ 'todo' if task.status == '待办' else 'done' }}">{{ task.status }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <p>暂无任务</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 右：甜甜圈 + 标签分布 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" style="color:var(--accent-green)"><i class="bi bi-pie-chart"></i>任务分布</span>
+      </div>
+      <div class="dash-right-inner">
+
+        <!-- 甜甜圈 -->
+        <div class="dash-donut-wrap">
+          <div id="donutChart"></div>
+          <div class="donut-center">
+            <div class="donut-center-num">{{ completion_rate }}<span style="font-size:13px;font-weight:600">%</span></div>
+            <div class="donut-center-label">完成率</div>
+          </div>
+        </div>
+
+        <!-- 图例 + 标签条 -->
+        <div class="dash-info-panel">
+          <div class="legend-row">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--accent-green)"></div>
+              <span>已完成 &nbsp;<strong>{{ done }}</strong></span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--accent-amber)"></div>
+              <span>待办 &nbsp;<strong>{{ todo }}</strong></span>
+            </div>
+          </div>
+
+          {% if tag_stats %}
+            <div class="tag-section-title">按标签分布</div>
+            {% for stat in tag_stats %}
+            {% set tag_colors = ['#6b8cae', '#7ba68a', '#c9a96e', '#9b8bb4', '#c47070', '#7a9eb8'] %}
+            <div class="tag-bar-row">
+              <div class="tag-bar-header">
+                <span class="tag-bar-name">{{ stat.name }}</span>
+                <span class="tag-bar-count">{{ stat.count }}</span>
+              </div>
+              <div class="tag-bar-track">
+                <div class="tag-bar-fill"
+                     data-w="{{ (stat.count / max_tag_count * 100) | round | int }}"
+                     style="background: {{ tag_colors[loop.index0 % tag_colors|length] }}"></div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="font-size:13px;color:var(--gray-400);margin-top:8px">暂无标签数据</div>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+/* 时钟 */
+function updateClock() {
+  var now = new Date(),
+      pad = function(n){ return String(n).padStart(2,'0'); },
+      weeks = ['日','一','二','三','四','五','六'];
+  document.getElementById('realTimeClock').textContent =
+      now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+      ' 星期' + weeks[now.getDay()] + ' ' +
+      pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+}
+updateClock(); setInterval(updateClock, 1000);
+
+/* 修改密码 */
+function updatePassword() {
+  var old = $("[name='oldPassword']").val(), nw = $("[name='newPassword']").val(), re = $("[name='rePassword']").val();
+  if (!old) { alert("请输入旧密码"); return; }
+  if (!nw)  { alert("请输入新密码"); return; }
+  if (nw !== re) { alert("新密码与确认密码不一致"); return; }
+  $.ajax({ url: "./changePassword", type: "post", data: $("#passwordForm").serialize(),
+    success: function(d){ d = JSON.parse(d);
+      if (d.code === 200) { alert(d.msg); $('#passwordModal').modal('hide'); location.href='./logout'; }
+      else alert(d.msg);
+    }
+  });
+}
+
+/* 页面加载动画 */
+window.addEventListener('DOMContentLoaded', function () {
+  /* 完成率进度条 */
+  setTimeout(function () {
+    document.getElementById('rateFill').style.width = '{{ completion_rate }}%';
+  }, 150);
+
+  /* 标签条形图 */
+  setTimeout(function () {
+    document.querySelectorAll('.tag-bar-fill').forEach(function (el) {
+      el.style.width = el.getAttribute('data-w') + '%';
+    });
+  }, 250);
+
+  /* ECharts 甜甜圈 */
+  var todo  = {{ todo }};
+  var done  = {{ done }};
+  var chart = echarts.init(document.getElementById('donutChart'));
+  chart.setOption({
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}：{c} 个 ({d}%)',
+      backgroundColor: '#fff',
+      borderColor: '#e5e5e5',
+      borderWidth: 1,
+      textStyle: { color: '#171717', fontSize: 13 }
+    },
+    series: [{
+      type: 'pie',
+      radius: ['54%', '80%'],
+      center: ['50%', '50%'],
+      label: { show: false },
+      labelLine: { show: false },
+      emphasis: {
+        scale: true, scaleSize: 4,
+        itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,0.10)' }
+      },
+      data: (todo === 0 && done === 0)
+        ? [{ value: 1, name: '暂无', itemStyle: { color: '#f5f5f5' } }]
+        : [
+            { value: done, name: '已完成', itemStyle: { color: '#7ba68a' } },
+            { value: todo, name: '待办',   itemStyle: { color: '#c9a96e' } }
+          ]
+    }]
+  });
+  window.addEventListener('resize', function () { chart.resize(); });
+});
+</script>
+</body>
+</html>
